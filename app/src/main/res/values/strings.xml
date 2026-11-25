@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="app_name">Subly</string>
+  <string name="app_tagline">Mensajería SMS libre y privada</string>
+
+  <!-- Onboarding -->
+  <string name="onboarding_hero_title">Tus SMS,\nen tu dispositivo</string>
+  <string name="onboarding_hero_body">Subly es una app de mensajes de código abierto. Sin cuentas, sin nube y sin anuncios.</string>
+  <string name="onboarding_point_private_title">Privado por diseño</string>
+  <string name="onboarding_point_private_body">Subly no tiene permiso de internet. Tus mensajes se quedan en tu teléfono.</string>
+  <string name="onboarding_point_open_title">Software libre</string>
+  <string name="onboarding_point_open_body">Código abierto, auditable y con licencia GPL-3.0. Sin rastreo ni dependencias privativas.</string>
+  <string name="onboarding_point_simple_title">Simple y expresivo</string>
+  <string name="onboarding_point_simple_body">Una interfaz Material 3 Expressive, rápida y pensada para escribir mensajes.</string>
+  <string name="onboarding_allow">Permitir acceso a SMS</string>
+  <string name="onboarding_open_settings">Abrir ajustes</string>
+  <string name="onboarding_permission_denied">Sin permiso de SMS no se pueden mostrar ni enviar mensajes. Puedes concederlo en los ajustes del sistema.</string>
+
+  <!-- Rol de app de SMS -->
+  <string name="role_banner_title">Subly no es tu app de SMS</string>
+  <string name="role_banner_body">Actívala como predeterminada para enviar mensajes y recibir avisos.</string>
+  <string name="role_banner_action">Activar</string>
+  <string name="role_needed_title">Activa Subly como app de SMS</string>
+  <string name="role_needed_body">Solo la app de SMS predeterminada puede enviar mensajes y guardarlos en el historial. ¿Quieres activarla ahora?</string>
+  <string name="role_needed_cta">Activar ahora</string>
+  <string name="role_unavailable">No se pudo abrir el selector de app de SMS. Revisa los ajustes del sistema.</string>
+
+  <!-- Conversaciones -->
+  <string name="conversations_title">Mensajes</string>
+  <plurals name="conversations_unread">
+    <item quantity="one">%1$d sin leer</item>
+    <item quantity="other">%1$d sin leer</item>
+  </plurals>
+  <string name="conversations_all_read">Todo al día</string>
+  <string name="search_conversations">Buscar conversaciones</string>
+  <string name="new_message">Nuevo mensaje</string>
+  <string name="empty_title">Aún no hay mensajes</string>
+  <string name="empty_body">Cuando recibas o envíes un SMS, la conversación aparecerá aquí.</string>
+  <string name="empty_cta">Escribir un mensaje</string>
+  <string name="you_prefix">Tú: %1$s</string>
+  <string name="unknown_sender">Desconocido</string>
+  <string name="sms_short">SMS</string>
+  <string name="no_results">Sin resultados</string>
+  <string name="no_results_body">Prueba con otro nombre o número.</string>
+
+  <!-- Chat -->
+  <string name="chat_call">Llamar</string>
+  <string name="chat_copy_number">Copiar número</string>
+  <string name="chat_delete">Eliminar conversación</string>
+  <string name="chat_delete_title">¿Eliminar la conversación?</string>
+  <string name="chat_delete_body">Se borrarán todos los mensajes de esta conversación del historial del sistema. Esta acción no se puede deshacer.</string>
+  <string name="cancel">Cancelar</string>
+  <string name="delete">Eliminar</string>
+  <string name="copied">Copiado al portapapeles</string>
+  <string name="message_hint">Escribe un mensaje…</string>
+  <string name="send">Enviar</string>
+  <plurals name="char_count">
+    <item quantity="one">%1$d carácter</item>
+    <item quantity="other">%1$d caracteres</item>
+  </plurals>
+  <string name="sms_count">%1$d SMS</string>
+  <string name="status_pending">Enviando</string>
+  <string name="status_failed">No enviado</string>
+  <string name="status_sent">Enviado</string>
+  <string name="conversation_empty_title">Empieza la conversación</string>
+  <string name="conversation_empty_body">Escribe el primer SMS a %1$s.</string>
+  <string name="send_failed">No se pudo enviar el mensaje</string>
+  <string name="retry">Reintentar</string>
+  <string name="back">Atrás</string>
+  <string name="more_options">Más opciones</string>
+  <string name="not_now">Ahora no</string>
+
+  <!-- Nuevo mensaje -->
+  <string name="new_message_title">Nuevo mensaje</string>
+  <string name="recipient_label">Para</string>
+  <string name="recipient_hint">Número de teléfono</string>
+  <string name="message_label">Mensaje</string>
+  <string name="contact_picker_title">Elegir contacto</string>
+  <string name="contact_search_hint">Buscar por nombre o número</string>
+  <string name="contacts_permission_body">Para elegir contactos por nombre, permite el acceso a contactos. También puedes escribir el número manualmente.</string>
+  <string name="allow_contacts">Permitir contactos</string>
+  <string name="no_contacts_found">No se encontraron contactos</string>
+  <string name="invalid_recipient">Escribe un número de teléfono</string>
+  <string name="pick_contact">Elegir un contacto</string>
+
+  <!-- Ajustes -->
+  <string name="settings_title">Ajustes</string>
+  <string name="settings_appearance">Apariencia</string>
+  <string name="settings_theme">Tema</string>
+  <string name="theme_system">Sistema</string>
+  <string name="theme_light">Claro</string>
+  <string name="theme_dark">Oscuro</string>
+  <string name="settings_dynamic_color">Color dinámico</string>
+  <string name="settings_dynamic_color_desc">Usa la paleta de tu fondo de pantalla</string>
+  <string name="settings_dynamic_unavailable">Requiere Android 12 o superior</string>
+  <string name="settings_messaging">Mensajería</string>
+  <string name="settings_default_sms">App de SMS predeterminada</string>
+  <string name="settings_default_sms_active">Subly es tu app de SMS</string>
+  <string name="settings_default_sms_inactive">Subly no es tu app de SMS</string>
+  <string name="settings_contacts">Contactos</string>
+  <string name="settings_contacts_active">Permiso concedido</string>
+  <string name="settings_contacts_inactive">Permiso no concedido</string>
+  <string name="settings_notifications">Notificaciones</string>
+  <string name="settings_notifications_active">Notificaciones activadas</string>
+  <string name="settings_notifications_inactive">Notificaciones desactivadas</string>
+  <string name="settings_grant">Permitir</string>
+  <string name="settings_system">Ajustes del sistema</string>
+  <string name="settings_system_desc">Permisos y notificaciones de Android</string>
+  <string name="settings_privacy">Privacidad</string>
+  <string name="settings_privacy_title">Sin conexión, sin rastreo</string>
+  <string name="settings_privacy_body">Subly no declara el permiso de internet. Tus mensajes y contactos nunca salen de este dispositivo. No hay cuentas, analítica ni publicidad.</string>
+  <string name="settings_about">Acerca de</string>
+  <string name="settings_version">Versión %1$s</string>
+  <string name="settings_license">Licencia</string>
+  <string name="settings_license_name">GNU General Public License v3.0</string>
+  <string name="settings_license_body">Subly es software libre: puedes redistribuirlo y/o modificarlo bajo los términos de la GNU General Public License, versión 3 o posterior, publicada por la Free Software Foundation.\n\nEste programa se distribuye con la esperanza de que sea útil, pero SIN NINGUNA GARANTÍA, ni siquiera la garantía implícita de COMERCIABILIDAD o IDONEIDAD PARA UN PROPÓSITO PARTICULAR. Consulta la licencia completa para más detalles.\n\nPuedes leer el texto completo en gnu.org/licenses/gpl-3.0.html</string>
+  <string name="settings_made_with">Hecho con Material 3 Expressive</string>
+  <string name="settings_sms_only_title">Solo SMS por ahora</string>
+  <string name="settings_sms_only_body">Los MMS todavía no están disponibles. Si recibes uno, Subly te avisará, pero no podrá descargarlo.</string>
+  <string name="close">Cerrar</string>
+
+  <!-- Notificaciones -->
+  <string name="notifications_channel_name">Mensajes</string>
+  <string name="notifications_channel_description">Notificaciones de mensajes nuevos</string>
+  <string name="reply">Responder</string>
+  <string name="mark_as_read">Marcar como leído</string>
+  <string name="mms_notification_title">MMS recibido</string>
+  <string name="mms_notification_body">Esta versión de Subly solo admite SMS. El MMS no se ha descargado.</string>
+  <string name="notification_reply_failed">No se pudo enviar la respuesta</string>
+  <string name="notification_private_body">Tienes un mensaje nuevo</string>
+  <string name="me">Tú</string>
+
+  <!-- Errores y estados -->
+  <string name="error_generic">Algo salió mal. Inténtalo de nuevo.</string>
+  <string name="sending">Enviando…</string>
+</resources>
