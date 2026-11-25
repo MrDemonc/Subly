@@ -40,6 +40,14 @@
   <string name="you_prefix">Tú: %1$s</string>
   <string name="unknown_sender">Desconocido</string>
   <string name="sms_short">SMS</string>
+  <string name="mms_short">MMS</string>
+  <string name="mms_image">Imagen</string>
+  <string name="mms_video">Vídeo</string>
+  <string name="mms_audio">Audio</string>
+  <string name="mms_attachment">Archivo adjunto</string>
+  <string name="mms_subject">Asunto: %1$s</string>
+  <string name="mms_not_downloaded">MMS pendiente de descarga</string>
+  <string name="mms_image_preview">Vista previa de imagen</string>
   <string name="no_results">Sin resultados</string>
   <string name="no_results_body">Prueba con otro nombre o número.</string>
 

@@ -361,7 +361,9 @@ private fun ConversationRow(
             text = if (conversation.isOutgoing && conversation.snippet.isNotBlank()) {
               stringResource(R.string.you_prefix, conversation.snippet)
             } else {
-              conversation.snippet.ifBlank { stringResource(R.string.sms_short) }
+              conversation.snippet.ifBlank {
+                stringResource(if (conversation.hasMms) R.string.mms_short else R.string.sms_short)
+              }
             },
             style = MaterialTheme.typography.bodyMedium,
             color = if (unread) {

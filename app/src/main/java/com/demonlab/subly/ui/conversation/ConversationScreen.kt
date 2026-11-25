@@ -9,7 +9,9 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,6 +23,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -35,12 +38,18 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.Send
+import androidx.compose.material.icons.rounded.AttachFile
+import androidx.compose.material.icons.rounded.AudioFile
 import androidx.compose.material.icons.rounded.ChatBubble
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.CloudDownload
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Error
+import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.Movie
 import androidx.compose.material.icons.rounded.Phone
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Shield
@@ -66,6 +75,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -73,6 +83,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
@@ -81,12 +93,16 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.demonlab.subly.R
 import com.demonlab.subly.data.Message
+import com.demonlab.subly.data.MmsMediaLoader
+import com.demonlab.subly.data.MmsPart
 import com.demonlab.subly.data.SmsRepository
 import com.demonlab.subly.ui.components.ConversationAvatar
 import com.demonlab.subly.ui.components.EmptyState
@@ -123,6 +139,7 @@ fun ConversationScreen(
   var showRoleDialog by remember { mutableStateOf(false) }
   var showDeleteDialog by remember { mutableStateOf(false) }
   var menuExpanded by remember { mutableStateOf(false) }
+  var previewPart by remember { mutableStateOf<MmsPart?>(null) }
 
   val copiedLabel = stringResource(R.string.copied)
   val sendFailed = stringResource(R.string.send_failed)
@@ -310,7 +327,7 @@ fun ConversationScreen(
           key = { item ->
             when (item) {
               is ChatItem.Day -> "day-${item.date}"
-              is ChatItem.Msg -> "msg-${item.message.id}"
+              is ChatItem.Msg -> item.message.uniqueKey
             }
           },
         ) { item ->
@@ -322,12 +339,16 @@ fun ConversationScreen(
             is ChatItem.Msg -> MessageBubble(
               message = item.message,
               modifier = Modifier.animateItem(),
+              onImageClick = { previewPart = it },
               onCopy = {
-                scope.launch {
-                  clipboard.setClipEntry(
-                    ClipEntry(ClipData.newPlainText("Subly", item.message.body)),
-                  )
-                  snackbarHostState.showSnackbar(copiedLabel)
+                val copyText = item.message.body.ifBlank { item.message.subject.orEmpty() }
+                if (copyText.isNotBlank()) {
+                  scope.launch {
+                    clipboard.setClipEntry(
+                      ClipEntry(ClipData.newPlainText("Subly", copyText)),
+                    )
+                    snackbarHostState.showSnackbar(copiedLabel)
+                  }
                 }
               },
             )
@@ -358,6 +379,13 @@ fun ConversationScreen(
           Text(stringResource(R.string.not_now))
         }
       },
+    )
+  }
+
+  previewPart?.let { part ->
+    MmsImagePreviewDialog(
+      part = part,
+      onDismiss = { previewPart = null },
     )
   }
 
@@ -500,6 +528,7 @@ private fun DayHeader(
 @Composable
 private fun MessageBubble(
   message: Message,
+  onImageClick: (MmsPart) -> Unit,
   onCopy: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
@@ -540,16 +569,77 @@ private fun MessageBubble(
         .combinedClickable(onClick = {}, onLongClick = onCopy)
         .padding(start = 15.dp, end = 15.dp, top = 10.dp, bottom = 8.dp),
     ) {
-      Text(
-        text = message.body,
-        style = MaterialTheme.typography.bodyLarge,
-        color = contentColor,
-      )
+      if (!message.subject.isNullOrBlank()) {
+        Text(
+          text = stringResource(R.string.mms_subject, message.subject),
+          style = MaterialTheme.typography.labelMedium,
+          fontWeight = FontWeight.SemiBold,
+          color = contentColor,
+        )
+        Spacer(Modifier.height(4.dp))
+      }
+
+      if (message.attachments.isNotEmpty()) {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+          message.attachments.forEach { part ->
+            if (part.isImage) {
+              MmsImageAttachment(
+                part = part,
+                contentColor = contentColor,
+                onClick = { onImageClick(part) },
+              )
+            } else {
+              MmsAttachmentChip(
+                part = part,
+                contentColor = contentColor,
+              )
+            }
+          }
+        }
+        if (message.body.isNotBlank()) {
+          Spacer(Modifier.height(6.dp))
+        }
+      } else if (message.isPendingDownload) {
+        Row(
+          verticalAlignment = Alignment.CenterVertically,
+          modifier = Modifier.padding(vertical = 2.dp),
+        ) {
+          Icon(
+            imageVector = Icons.Rounded.CloudDownload,
+            contentDescription = null,
+            tint = contentColor.copy(alpha = 0.8f),
+            modifier = Modifier.size(18.dp),
+          )
+          Spacer(Modifier.width(6.dp))
+          Text(
+            text = stringResource(R.string.mms_not_downloaded),
+            style = MaterialTheme.typography.bodyMedium,
+            color = contentColor.copy(alpha = 0.85f),
+          )
+        }
+      }
+
+      if (message.body.isNotBlank()) {
+        Text(
+          text = message.body,
+          style = MaterialTheme.typography.bodyLarge,
+          color = contentColor,
+        )
+      }
       Spacer(Modifier.height(3.dp))
       Row(
         modifier = Modifier.align(Alignment.End),
         verticalAlignment = Alignment.CenterVertically,
       ) {
+        if (message.isMms) {
+          Text(
+            text = stringResource(R.string.mms_short),
+            style = MaterialTheme.typography.labelSmall,
+            color = contentColor.copy(alpha = 0.65f),
+            fontWeight = FontWeight.Medium,
+          )
+          Spacer(Modifier.width(5.dp))
+        }
         Text(
           text = TimeFormat.clock(message.date),
           style = MaterialTheme.typography.labelSmall,
@@ -576,6 +666,151 @@ private fun MessageBubble(
             modifier = Modifier.size(14.dp),
           )
         }
+      }
+    }
+  }
+}
+
+@Composable
+private fun MmsImageAttachment(
+  part: MmsPart,
+  contentColor: Color,
+  onClick: () -> Unit,
+) {
+  val context = LocalContext.current
+  val imageState by produceState<Pair<Boolean, ImageBitmap?>>(
+    initialValue = false to null,
+    key1 = part.id,
+  ) {
+    value = true to MmsMediaLoader.loadImage(context, part.contentUri, part.id)
+  }
+
+  val (loaded, bitmap) = imageState
+  when {
+    !loaded -> Box(
+      modifier = Modifier
+        .fillMaxWidth()
+        .height(160.dp)
+        .clip(RoundedCornerShape(16.dp))
+        .background(contentColor.copy(alpha = 0.08f)),
+      contentAlignment = Alignment.Center,
+    ) {
+      CircularProgressIndicator(
+        modifier = Modifier.size(24.dp),
+        strokeWidth = 2.dp,
+        color = contentColor.copy(alpha = 0.6f),
+      )
+    }
+
+    bitmap != null -> Image(
+      bitmap = bitmap,
+      contentDescription = part.fileName ?: stringResource(R.string.mms_image),
+      contentScale = ContentScale.Crop,
+      modifier = Modifier
+        .fillMaxWidth()
+        .heightIn(min = 120.dp, max = 240.dp)
+        .clip(RoundedCornerShape(16.dp))
+        .clickable(onClick = onClick),
+    )
+
+    else -> MmsAttachmentChip(part = part, contentColor = contentColor)
+  }
+}
+
+@Composable
+private fun MmsAttachmentChip(
+  part: MmsPart,
+  contentColor: Color,
+) {
+  val icon = when {
+    part.isImage -> Icons.Rounded.Image
+    part.isVideo -> Icons.Rounded.Movie
+    part.isAudio -> Icons.Rounded.AudioFile
+    else -> Icons.Rounded.AttachFile
+  }
+  val label = part.fileName ?: when {
+    part.isImage -> stringResource(R.string.mms_image)
+    part.isVideo -> stringResource(R.string.mms_video)
+    part.isAudio -> stringResource(R.string.mms_audio)
+    else -> stringResource(R.string.mms_attachment)
+  }
+
+  Surface(
+    shape = RoundedCornerShape(14.dp),
+    color = contentColor.copy(alpha = 0.08f),
+  ) {
+    Row(
+      modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+      verticalAlignment = Alignment.CenterVertically,
+    ) {
+      Icon(
+        imageVector = icon,
+        contentDescription = null,
+        tint = contentColor,
+        modifier = Modifier.size(18.dp),
+      )
+      Spacer(Modifier.width(8.dp))
+      Text(
+        text = label,
+        style = MaterialTheme.typography.bodyMedium,
+        color = contentColor,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+      )
+    }
+  }
+}
+
+@Composable
+private fun MmsImagePreviewDialog(
+  part: MmsPart,
+  onDismiss: () -> Unit,
+) {
+  val context = LocalContext.current
+  val bitmap by produceState<ImageBitmap?>(initialValue = null, key1 = part.id) {
+    value = MmsMediaLoader.loadImage(
+      context = context,
+      uri = part.contentUri,
+      partId = part.id,
+      maxDimensionPx = 2048,
+    )
+  }
+
+  Dialog(
+    onDismissRequest = onDismiss,
+    properties = DialogProperties(usePlatformDefaultWidth = false),
+  ) {
+    Box(
+      modifier = Modifier
+        .fillMaxSize()
+        .background(Color.Black.copy(alpha = 0.92f))
+        .clickable(onClick = onDismiss),
+      contentAlignment = Alignment.Center,
+    ) {
+      val image = bitmap
+      if (image == null) {
+        CircularProgressIndicator(color = Color.White)
+      } else {
+        Image(
+          bitmap = image,
+          contentDescription = stringResource(R.string.mms_image_preview),
+          contentScale = ContentScale.Fit,
+          modifier = Modifier
+            .fillMaxSize()
+            .padding(16.dp),
+        )
+      }
+      IconButton(
+        onClick = onDismiss,
+        modifier = Modifier
+          .align(Alignment.TopEnd)
+          .padding(16.dp),
+      ) {
+        Icon(
+          imageVector = Icons.Rounded.Close,
+          contentDescription = stringResource(R.string.close),
+          tint = Color.White,
+        )
       }
     }
   }
