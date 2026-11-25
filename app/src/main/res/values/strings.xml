@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-  <string name="app_name">Subly</string>
+  <string name="app_name">Mensajes</string>
   <string name="app_tagline">Mensajería SMS libre y privada</string>
 
   <!-- Onboarding -->

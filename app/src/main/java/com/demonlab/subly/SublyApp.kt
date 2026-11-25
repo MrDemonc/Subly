@@ -1,7 +1,6 @@
 package com.demonlab.subly
 
 import android.net.Uri
-import android.os.Build
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -25,16 +24,13 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.demonlab.subly.data.SettingsStore
 import com.demonlab.subly.data.SmsRepository
-import com.demonlab.subly.ui.conversation.ConversationScreen
 import com.demonlab.subly.ui.conversations.ConversationsScreen
 import com.demonlab.subly.ui.newmessage.NewMessageScreen
 import com.demonlab.subly.ui.onboarding.PermissionScreen
-import com.demonlab.subly.ui.settings.SettingsScreen
 import com.demonlab.subly.ui.theme.SublyTheme
 import com.demonlab.subly.util.appSettingsIntent
 import com.demonlab.subly.util.createDefaultSmsIntent
 import com.demonlab.subly.util.hasContactsPermission
-import com.demonlab.subly.util.hasNotificationsPermission
 import com.demonlab.subly.util.hasSmsPermissions
 import com.demonlab.subly.util.isDefaultSmsApp
 import com.demonlab.subly.util.smsPermissionRequest
@@ -50,7 +46,6 @@ fun SublyApp(
 
   var smsGranted by remember { mutableStateOf(hasSmsPermissions(context)) }
   var contactsGranted by remember { mutableStateOf(hasContactsPermission(context)) }
-  var notificationsGranted by remember { mutableStateOf(hasNotificationsPermission(context)) }
   var isDefaultSms by remember { mutableStateOf(isDefaultSmsApp(context)) }
   var permissionRequested by rememberSaveable { mutableStateOf(false) }
   var dataRefreshToken by remember { mutableIntStateOf(0) }
@@ -60,7 +55,6 @@ fun SublyApp(
   ) {
     permissionRequested = true
     smsGranted = hasSmsPermissions(context)
-    notificationsGranted = hasNotificationsPermission(context)
   }
 
   val contactsLauncher = rememberLauncherForActivityResult(
@@ -68,12 +62,6 @@ fun SublyApp(
   ) {
     contactsGranted = hasContactsPermission(context)
     repository.clearContactCache()
-  }
-
-  val notificationsLauncher = rememberLauncherForActivityResult(
-    ActivityResultContracts.RequestPermission(),
-  ) {
-    notificationsGranted = hasNotificationsPermission(context)
   }
 
   val roleLauncher = rememberLauncherForActivityResult(
@@ -88,8 +76,8 @@ fun SublyApp(
       if (event == Lifecycle.Event.ON_RESUME) {
         smsGranted = hasSmsPermissions(context)
         contactsGranted = hasContactsPermission(context)
-        notificationsGranted = hasNotificationsPermission(context)
         isDefaultSms = isDefaultSmsApp(context)
+        settings.refresh()
         repository.clearContactCache()
         dataRefreshToken++
       }
@@ -125,23 +113,13 @@ fun SublyApp(
     } else {
       AppNavigation(
         repository = repository,
-        settings = settings,
         isDefaultSms = isDefaultSms,
         contactsGranted = contactsGranted,
-        notificationsGranted = notificationsGranted,
         incomingSms = incomingSms,
         refreshToken = dataRefreshToken,
         onIncomingSmsHandled = onIncomingSmsHandled,
         onRequestDefaultSms = requestRole,
         onRequestContacts = { contactsLauncher.launch(android.Manifest.permission.READ_CONTACTS) },
-        onRequestNotifications = {
-          if (Build.VERSION.SDK_INT >= 33) {
-            notificationsLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
-          }
-        },
-        onOpenAppSettings = {
-          runCatching { context.startActivity(appSettingsIntent(context)) }
-        },
       )
     }
   }
@@ -150,28 +128,24 @@ fun SublyApp(
 @Composable
 private fun AppNavigation(
   repository: SmsRepository,
-  settings: SettingsStore,
   isDefaultSms: Boolean,
   contactsGranted: Boolean,
-  notificationsGranted: Boolean,
   incomingSms: IncomingSms?,
   refreshToken: Int,
   onIncomingSmsHandled: () -> Unit,
   onRequestDefaultSms: () -> Unit,
   onRequestContacts: () -> Unit,
-  onRequestNotifications: () -> Unit,
-  onOpenAppSettings: () -> Unit,
 ) {
+  val context = LocalContext.current
   val navController = rememberNavController()
 
   LaunchedEffect(incomingSms?.key) {
     val link = incomingSms ?: return@LaunchedEffect
-    val route = if (link.threadId != null && link.threadId > 0) {
-      conversationRoute(link.threadId, link.address)
+    if (link.threadId != null && link.threadId > 0) {
+      context.startActivity(ConversationActivity.createIntent(context, link.threadId, link.address))
     } else {
-      newMessageRoute(link.address, link.body)
+      navController.navigate(newMessageRoute(link.address, link.body)) { launchSingleTop = true }
     }
-    navController.navigate(route) { launchSingleTop = true }
     onIncomingSmsHandled()
   }
 
@@ -185,33 +159,11 @@ private fun AppNavigation(
         isDefaultSms = isDefaultSms,
         refreshToken = refreshToken,
         onRequestDefaultSms = onRequestDefaultSms,
-        onOpenSettings = { navController.navigate("settings") },
+        onOpenSettings = { context.startActivity(SettingsActivity.createIntent(context)) },
         onOpenConversation = { threadId, address ->
-          navController.navigate(conversationRoute(threadId, address))
+          context.startActivity(ConversationActivity.createIntent(context, threadId, address))
         },
         onNewMessage = { navController.navigate(newMessageRoute("", "")) },
-      )
-    }
-
-    composable(
-      route = "conversation/{threadId}?address={address}",
-      arguments = listOf(
-        navArgument("threadId") { type = NavType.LongType },
-        navArgument("address") {
-          type = NavType.StringType
-          defaultValue = ""
-        },
-      ),
-    ) { entry ->
-      val threadId = entry.arguments?.getLong("threadId") ?: 0L
-      val address = entry.arguments?.getString("address").orEmpty()
-      ConversationScreen(
-        repository = repository,
-        isDefaultSms = isDefaultSms,
-        threadId = threadId,
-        address = address,
-        onRequestDefaultSms = onRequestDefaultSms,
-        onBack = { navController.popBackStack() },
       )
     }
 
@@ -239,33 +191,14 @@ private fun AppNavigation(
         onRequestContacts = onRequestContacts,
         onRequestDefaultSms = onRequestDefaultSms,
         onSent = { threadId, sentAddress ->
-          navController.navigate(conversationRoute(threadId, sentAddress)) {
-            popUpTo("conversations")
-            launchSingleTop = true
-          }
+          navController.popBackStack("conversations", inclusive = false)
+          context.startActivity(ConversationActivity.createIntent(context, threadId, sentAddress))
         },
-        onBack = { navController.popBackStack() },
-      )
-    }
-
-    composable("settings") {
-      SettingsScreen(
-        settings = settings,
-        isDefaultSms = isDefaultSms,
-        contactsGranted = contactsGranted,
-        notificationsGranted = notificationsGranted,
-        onRequestDefaultSms = onRequestDefaultSms,
-        onRequestContacts = onRequestContacts,
-        onRequestNotifications = onRequestNotifications,
-        onOpenAppSettings = onOpenAppSettings,
         onBack = { navController.popBackStack() },
       )
     }
   }
 }
-
-private fun conversationRoute(threadId: Long, address: String): String =
-  "conversation/$threadId?address=${Uri.encode(address)}"
 
 private fun newMessageRoute(address: String, body: String): String =
   "new?address=${Uri.encode(address)}&body=${Uri.encode(body)}"

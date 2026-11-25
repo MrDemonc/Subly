@@ -3,6 +3,12 @@ package com.demonlab.subly.ui.conversation
 import android.content.ClipData
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -309,9 +315,13 @@ fun ConversationScreen(
           },
         ) { item ->
           when (item) {
-            is ChatItem.Day -> DayHeader(item.date)
+            is ChatItem.Day -> DayHeader(
+              date = item.date,
+              modifier = Modifier.animateItem(),
+            )
             is ChatItem.Msg -> MessageBubble(
               message = item.message,
+              modifier = Modifier.animateItem(),
               onCopy = {
                 scope.launch {
                   clipboard.setClipEntry(
@@ -430,7 +440,11 @@ private fun Composer(
           }
         }
       }
-      if (text.isNotEmpty()) {
+      AnimatedVisibility(
+        visible = text.isNotEmpty(),
+        enter = fadeIn(tween(180)) + expandVertically(tween(200)),
+        exit = fadeOut(tween(140)) + shrinkVertically(tween(180)),
+      ) {
         Row(
           modifier = Modifier
             .fillMaxWidth()
@@ -459,9 +473,12 @@ private fun Composer(
 }
 
 @Composable
-private fun DayHeader(date: Long) {
+private fun DayHeader(
+  date: Long,
+  modifier: Modifier = Modifier,
+) {
   Row(
-    modifier = Modifier
+    modifier = modifier
       .fillMaxWidth()
       .padding(vertical = 10.dp),
     horizontalArrangement = Arrangement.Center,
@@ -484,8 +501,9 @@ private fun DayHeader(date: Long) {
 private fun MessageBubble(
   message: Message,
   onCopy: () -> Unit,
+  modifier: Modifier = Modifier,
 ) {
-  BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+  BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
     val outgoing = message.isOutgoing
     val bubbleColor = when {
       message.isFailed -> MaterialTheme.colorScheme.errorContainer

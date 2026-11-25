@@ -30,6 +30,11 @@ class SettingsStore(context: Context) {
     prefs.edit { putBoolean(KEY_DYNAMIC_COLOR, enabled) }
   }
 
+  fun refresh() {
+    themeMode = prefs.getInt(KEY_THEME, THEME_SYSTEM)
+    dynamicColor = prefs.getBoolean(KEY_DYNAMIC_COLOR, true)
+  }
+
   companion object {
     const val THEME_SYSTEM = 0
     const val THEME_LIGHT = 1
