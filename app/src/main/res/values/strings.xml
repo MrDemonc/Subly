@@ -82,12 +82,24 @@
   <string name="new_message_title">Nuevo mensaje</string>
   <string name="recipient_label">Para</string>
   <string name="recipient_hint">Número de teléfono</string>
+  <string name="recipient_search_hint">Nombre o número de teléfono</string>
   <string name="message_label">Mensaje</string>
   <string name="contact_picker_title">Elegir contacto</string>
   <string name="contact_search_hint">Buscar por nombre o número</string>
+  <string name="contacts_permission_title">Accede a tus contactos</string>
   <string name="contacts_permission_body">Para elegir contactos por nombre, permite el acceso a contactos. También puedes escribir el número manualmente.</string>
   <string name="allow_contacts">Permitir contactos</string>
   <string name="no_contacts_found">No se encontraron contactos</string>
+  <string name="contacts_starred">Favoritos</string>
+  <string name="contacts_all">Contactos</string>
+  <string name="contacts_empty">No hay contactos con número guardado</string>
+  <string name="send_to_number">Escribir a %1$s</string>
+  <string name="tap_to_use_number">Toca para seleccionar este número</string>
+  <string name="change_recipient">Cambiar destinatario</string>
+  <string name="switch_to_dialpad">Teclado numérico</string>
+  <string name="switch_to_text_keyboard">Teclado de texto</string>
+  <string name="new_message_ready_title">Listo para escribir</string>
+  <string name="new_message_ready_body">Escribe tu SMS abajo para %1$s.</string>
   <string name="invalid_recipient">Escribe un número de teléfono</string>
   <string name="pick_contact">Elegir un contacto</string>
 

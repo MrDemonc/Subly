@@ -4,6 +4,13 @@ import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -149,11 +156,27 @@ private fun AppNavigation(
     onIncomingSmsHandled()
   }
 
+  val emphasizedDecelerate = remember { CubicBezierEasing(0.05f, 0.7f, 0.1f, 1.0f) }
+
   NavHost(
     navController = navController,
     startDestination = "conversations",
   ) {
-    composable("conversations") {
+    composable(
+      route = "conversations",
+      exitTransition = {
+        fadeOut(
+          animationSpec = tween(320, easing = FastOutSlowInEasing),
+          targetAlpha = 0.85f,
+        )
+      },
+      popEnterTransition = {
+        fadeIn(
+          animationSpec = tween(320, easing = FastOutSlowInEasing),
+          initialAlpha = 0.85f,
+        )
+      },
+    ) {
       ConversationsScreen(
         repository = repository,
         isDefaultSms = isDefaultSms,
@@ -179,6 +202,24 @@ private fun AppNavigation(
           defaultValue = ""
         },
       ),
+      enterTransition = {
+        slideInVertically(
+          animationSpec = tween(340, easing = emphasizedDecelerate),
+          initialOffsetY = { fullHeight -> fullHeight },
+        )
+      },
+      exitTransition = {
+        fadeOut(animationSpec = tween(220))
+      },
+      popEnterTransition = {
+        fadeIn(animationSpec = tween(220))
+      },
+      popExitTransition = {
+        slideOutVertically(
+          animationSpec = tween(320, easing = FastOutSlowInEasing),
+          targetOffsetY = { fullHeight -> fullHeight },
+        )
+      },
     ) { entry ->
       val address = entry.arguments?.getString("address").orEmpty()
       val body = entry.arguments?.getString("body").orEmpty()

@@ -88,4 +88,6 @@ data class Message(
 data class ContactSuggestion(
   val name: String,
   val number: String,
+  val label: String? = null,
+  val starred: Boolean = false,
 )

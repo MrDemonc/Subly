@@ -1,3 +1,13 @@
+import java.io.FileInputStream
+import java.util.Properties
+
+val keystorePropertiesFile = layout.projectDirectory.file("../keystore.properties").asFile
+val keystoreProperties = Properties()
+
+if (keystorePropertiesFile.exists()) {
+  keystoreProperties.load(FileInputStream(keystorePropertiesFile))
+}
+
 plugins {
   id("com.android.application")
   id("org.jetbrains.kotlin.plugin.compose")
@@ -22,6 +32,32 @@ android {
     versionName = "0.0.1"
   }
 
+  val storePath = keystoreProperties.getProperty("storeFile")
+  val storePassword = keystoreProperties.getProperty("storePassword")
+  val keyAlias = keystoreProperties.getProperty("keyAlias")
+  val keyPassword = keystoreProperties.getProperty("keyPassword")
+
+  val keystoreFile = storePath?.takeIf { it.isNotBlank() }?.let {
+    rootProject.file(it).takeIf { f -> f.exists() && f.length() > 0 }
+      ?: file(it).takeIf { f -> f.exists() && f.length() > 0 }
+  }
+
+  val isSigningConfigured = keystoreFile != null &&
+    !storePassword.isNullOrBlank() &&
+    !keyAlias.isNullOrBlank() &&
+    !keyPassword.isNullOrBlank()
+
+  signingConfigs {
+    create("release") {
+      if (isSigningConfigured) {
+        storeFile = keystoreFile
+        this.storePassword = storePassword
+        this.keyAlias = keyAlias
+        this.keyPassword = keyPassword
+      }
+    }
+  }
+
   buildFeatures {
     compose = true
     buildConfig = true
@@ -30,10 +66,16 @@ android {
   buildTypes {
     release {
       isMinifyEnabled = true
+      isShrinkResources = true
       proguardFiles(
         getDefaultProguardFile("proguard-android-optimize.txt"),
         "proguard-rules.pro"
       )
+      signingConfig = if (isSigningConfigured) {
+        signingConfigs.getByName("release")
+      } else {
+        signingConfigs.getByName("debug")
+      }
     }
   }
 }

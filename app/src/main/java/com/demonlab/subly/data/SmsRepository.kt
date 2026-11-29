@@ -595,6 +595,9 @@ class SmsRepository(context: Context) {
       com.demonlab.subly.sms.SmsSender.send(appContext, address, body)
     }
 
+  suspend fun loadContacts(limit: Int = 150): List<ContactSuggestion> =
+    withContext(Dispatchers.IO) { contacts.loadContacts(limit) }
+
   suspend fun searchContacts(query: String): List<ContactSuggestion> =
     withContext(Dispatchers.IO) { contacts.search(query) }
 
